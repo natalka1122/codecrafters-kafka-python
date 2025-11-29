@@ -16,8 +16,24 @@ class Header:
 
 
 @dataclass
-class ResponseHeader:
+class ResponseHeaderV0:
     correlation_id: int
+
+    @property
+    def to_bytes(self) -> bytes:
+        return struct.pack(">I", self.correlation_id)
+
+
+@dataclass
+class ApiVersionsResponseBodyV4:
+    error_code: int
+    api_versions_array: list[tuple[int, int, int]]
+    throttle_time: int
+
+    @property
+    def to_bytes(self) -> bytes:
+        result = struct.pack(">HB", self.error_code, len(self.api_versions_array) + 1)
+        return result
 
 
 @dataclass
@@ -65,10 +81,14 @@ class KafkaRequest:
 
 
 class KafkaResponse:
-    def __init__(self, header: ResponseHeader) -> None:
+    def __init__(self, header: ResponseHeaderV0, body: ApiVersionsResponseBodyV4) -> None:
         self.header = header
+        self.body = body
+
+    def __repr__(self) -> str:
+        return f"KafkaResponse({self.header}, {self.body!r})"
 
     def to_bytes(self) -> bytes:
-        result = struct.pack(">I", self.header.correlation_id)
+        result = self.header.to_bytes + self.body.to_bytes
         length_result = struct.pack(">I", len(result))
         return length_result + result

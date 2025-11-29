@@ -60,10 +60,10 @@ async def handle_client(
     try:
         while not connection.closing.is_set():
             data_parsed = await connection.read()
-            logger.debug(f"data_parsed = {data_parsed!r}")
+            logger.debug(f"data_parsed = {data_parsed}")
             response = processor(data_parsed)
+            logger.debug(f"response = {response}")
             await connection.write(response.to_bytes())
-            logger.debug("sent response")
     except (ReaderClosedError, WriterClosedError):
         logger.debug(f"{connection.peername}: Client disconnected")
     except asyncio.CancelledError:
