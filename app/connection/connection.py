@@ -9,7 +9,7 @@ from asyncio import (
 
 from app.connection.async_reader import AsyncReaderHandler
 from app.logging_config import get_logger
-from app.messages import KafkaRequest
+from app.messages.request.request import KafkaRequest
 
 logger = get_logger(__name__)
 
