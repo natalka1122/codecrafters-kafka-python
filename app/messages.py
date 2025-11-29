@@ -33,6 +33,9 @@ class ApiVersionsResponseBodyV4:
     @property
     def to_bytes(self) -> bytes:
         result = struct.pack(">HB", self.error_code, len(self.api_versions_array) + 1)
+        for api_version in self.api_versions_array:
+            result += struct.pack(">HHHB", *api_version, 0)
+        result += struct.pack(">IB", self.throttle_time, 0)
         return result
 
 

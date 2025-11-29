@@ -13,5 +13,7 @@ def processor(request: KafkaRequest) -> KafkaResponse:
     else:
         error_code = UNSUPPORTED_VERSION
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
-    body = ApiVersionsResponseBodyV4(error_code=error_code, api_versions_array=[], throttle_time=0)
+    body = ApiVersionsResponseBodyV4(
+        error_code=error_code, api_versions_array=[(18, 0, 4)], throttle_time=0
+    )
     return KafkaResponse(header=header, body=body)
