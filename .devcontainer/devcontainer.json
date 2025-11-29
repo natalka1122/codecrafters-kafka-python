@@ -10,21 +10,18 @@
             "extensions": [
                 "ms-python.python",
                 "ms-python.black-formatter",
-                // "ms-azuretools.vscode-containers",
-                "ms-azuretools.vscode-docker",
                 "charliermarsh.ruff",
                 "janjoerke.jenkins-pipeline-linter-connector",
-                // "rangav.vscode-thunder-client",
                 "mechatroner.rainbow-csv",
                 "GitHub.copilot",
                 "GitHub.copilot-chat",
                 "ryu1kn.partial-diff",
                 "NicolasVuillamy.vscode-groovy-lint",
-                "eamodio.gitlens",
-                // "Continue.continue",
                 "ms-python.mypy-type-checker",
                 "cweijan.vscode-redis-client",
-                "ms-vscode.hexeditor"
+                "ms-vscode.hexeditor",
+                "ms-python.flake8",
+                "anthropic.claude-code"
             ],
             "settings": {
                 // "[python]": {
