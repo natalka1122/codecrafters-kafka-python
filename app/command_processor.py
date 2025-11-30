@@ -14,6 +14,13 @@ from app.messages.response.body import (
 from app.messages.response.header import ResponseHeaderV0, ResponseHeaderV1
 from app.messages.response.response import KafkaResponse
 
+API_VERSIONS_ARRAY = (
+    (ApiKey.API_VERSIONS, 4, 4),
+    (ApiKey.DESCRIBE_TOPIC_PARTITIONS, 0, 0),
+    (ApiKey.FETCH, 16, 16),
+    (ApiKey.PRODUCE, 11, 11),
+)
+
 
 def processor(request: KafkaRequest, kafka_state: KafkaState) -> KafkaResponse:
     if isinstance(request, ApiVersionsRequestV4):
@@ -24,7 +31,7 @@ def processor(request: KafkaRequest, kafka_state: KafkaState) -> KafkaResponse:
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
     body = ApiVersionsResponseBodyV4(
         error_code=ErrorType.UNSUPPORTED_VERSION,
-        api_versions_array=[(ApiKey.API_VERSIONS, 4, 4), (ApiKey.DESCRIBE_TOPIC_PARTITIONS, 0, 0)],
+        api_versions_array=API_VERSIONS_ARRAY,
         throttle_time=0,
     )
     return KafkaResponse(header=header, body=body)
@@ -40,7 +47,7 @@ def process_api_versions_request_v4(
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
     body = ApiVersionsResponseBodyV4(
         error_code=error_code,
-        api_versions_array=[(ApiKey.API_VERSIONS, 4, 4), (ApiKey.DESCRIBE_TOPIC_PARTITIONS, 0, 0)],
+        api_versions_array=API_VERSIONS_ARRAY,
         throttle_time=0,
     )
     return KafkaResponse(header=header, body=body)

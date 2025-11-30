@@ -15,7 +15,7 @@ class ResponseBody:
 @dataclass
 class ApiVersionsResponseBodyV4(ResponseBody):
     error_code: int
-    api_versions_array: list[tuple[int, int, int]]
+    api_versions_array: tuple[tuple[int, int, int]]
     throttle_time: int
 
     @property
