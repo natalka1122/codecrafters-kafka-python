@@ -108,6 +108,39 @@ class FetchResponseBodyV16(ResponseBody):
         return result
 
 
+@dataclass
+class ProduceResponseBodyV11(ResponseBody):
+    topic_responces_array: list[tuple[str, list[tuple[int, int, int, int, int]]]]
+
+    @property
+    def to_bytes(self) -> bytes:
+        result = int_to_unsigned_varint(len(self.topic_responces_array) + 1)
+        for topic_name, partitions_array in self.topic_responces_array:
+            result += int_to_unsigned_varint(len(topic_name) + 1)
+            result += str_to_bytes(topic_name)
+            result += int_to_unsigned_varint(len(partitions_array) + 1)
+            for (
+                partition_index,
+                error_code,
+                base_offset,
+                log_append_time,
+                log_start_offset,
+            ) in partitions_array:
+                result += int_to_bytes(partition_index, 4)
+                result += int_to_bytes(error_code, 2)
+                result += int_to_bytes(base_offset, 8)
+                result += int_to_bytes(log_append_time, 8)
+                result += int_to_bytes(log_start_offset, 8)
+                result += int_to_unsigned_varint(1)  # Record Errors Array
+                result += int_to_unsigned_varint(0)  # Error Message
+                result += int_to_unsigned_varint(0)  # Partition Tag Buffer
+
+            result += int_to_unsigned_varint(0)  # Topic Tag Buffer
+        result += int_to_bytes(0, 4)  # Throttle Time
+        result += int_to_unsigned_varint(0)  # Tag Buffer
+        return result
+
+
 def _read_record(topic_name: str, partition_index: int) -> Optional[bytes]:
     log_file = LOG_DIR / f"{topic_name}-{partition_index}" / TARGET_FILE
     if log_file.exists():

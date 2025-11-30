@@ -6,11 +6,13 @@ from app.messages.request.request import (
     DescribeTopicPartitionRequestV0,
     FetchRequestV16,
     KafkaRequest,
+    ProduceRequestV11,
 )
 from app.messages.response.body import (
     ApiVersionsResponseBodyV4,
     DescribeTopicPartitionResponseBodyV0,
     FetchResponseBodyV16,
+    ProduceResponseBodyV11,
     ResponseTopic,
 )
 from app.messages.response.header import ResponseHeaderV0, ResponseHeaderV1
@@ -31,6 +33,8 @@ def processor(request: KafkaRequest, kafka_state: KafkaState) -> KafkaResponse:
         return process_describe_topic_partition_request_v0(request, kafka_state)
     if isinstance(request, FetchRequestV16):
         return process_fetch_request_v16(request, kafka_state)
+    if isinstance(request, ProduceRequestV11):
+        return process_produce_request_v11(request, kafka_state)
 
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
     body = ApiVersionsResponseBodyV4(
@@ -109,4 +113,18 @@ def process_fetch_request_v16(request: FetchRequestV16, kafka_state: KafkaState)
                 partitions.append((partition.partition_id, 0))
             responses.append((uuid, topic_name, partitions))
     body = FetchResponseBodyV16(throttle_time_ms=0, session_id=session_id, responses=responses)
+    return KafkaResponse(header=header, body=body)
+
+
+def process_produce_request_v11(
+    request: ProduceRequestV11, kafka_state: KafkaState
+) -> KafkaResponse:
+    header = ResponseHeaderV1(correlation_id=request.header.correlation_id)
+    topic_responces_array: list[tuple[str, list[tuple[int, int, int, int, int]]]] = []
+    for topic in request.body.topics_array:
+        partition_array: list[tuple[int, int, int, int, int]] = []
+        for partition_index, _ in topic[1]:
+            partition_array.append((partition_index, 3, -1, -1, -1))
+        topic_responces_array.append((topic[0], partition_array))
+    body = ProduceResponseBodyV11(topic_responces_array)
     return KafkaResponse(header=header, body=body)

@@ -1,7 +1,13 @@
 from abc import abstractmethod
 from dataclasses import dataclass
 
-from app.convert import read_next_bytes, read_next_int, read_next_str, skip_next
+from app.convert import (
+    read_next_bytes,
+    read_next_int,
+    read_next_str,
+    read_next_unsigned_varint,
+    skip_next,
+)
 from app.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -104,3 +110,33 @@ class FetchRequestBodyV16(RequestBody):
             topics.append((topic_id, partitions))
 
         return cls(session_id, topics)
+
+
+@dataclass
+class ProduceRequestBodyV11(RequestBody):
+    topics_array: list[tuple[str, list[tuple[int, bytes]]]]
+
+    @classmethod
+    def from_bytes(cls, body_bytes: bytes) -> "ProduceRequestBodyV11":
+        body_bytes = skip_next(body_bytes, 1)  # Transactional ID
+        body_bytes = skip_next(body_bytes, 2)  # Required ACKs
+        body_bytes = skip_next(body_bytes, 4)  # Timeout
+        topics_array: list[tuple[str, list[tuple[int, bytes]]]] = []
+        body_bytes, topics_array_length = read_next_unsigned_varint(body_bytes)
+        for _ in range(topics_array_length - 1):
+            body_bytes, topic_name_length = read_next_unsigned_varint(body_bytes)
+            body_bytes, topic_name = read_next_str(body_bytes, topic_name_length - 1)
+
+            partitions_array: list[tuple[int, bytes]] = []
+            body_bytes, partitions_array_length = read_next_unsigned_varint(body_bytes)
+            for _ in range(partitions_array_length - 1):
+                body_bytes, partition_index = read_next_int(body_bytes, 4)
+                body_bytes, record_batch_size = read_next_unsigned_varint(body_bytes)
+                body_bytes, record_batch = read_next_bytes(body_bytes, record_batch_size - 1)
+                body_bytes = skip_next(body_bytes, 1)  # Partition Tag Buffer
+                partitions_array.append((partition_index, record_batch))
+            topics_array.append((topic_name, partitions_array))
+            body_bytes = skip_next(body_bytes, 1)  # Array Tag Buffer
+        body_bytes = skip_next(body_bytes, 1)  # Tag Buffer
+
+        return cls(topics_array)

@@ -1,3 +1,4 @@
+import traceback
 from asyncio import (
     CancelledError,
     Event,
@@ -58,6 +59,7 @@ class AsyncReaderHandler:
                     break
                 except BaseException as e:
                     logger.error(f"Reader loop error: {type(e)} {e}")
+                    logger.error(traceback.format_exc())
 
     async def _closure_loop(self) -> None:
         await self._closing.wait()

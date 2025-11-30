@@ -12,9 +12,11 @@ def bytes_to_int(data: bytes) -> int:
     if size == 1:
         symbol = "b"
     elif size == 2:
-        symbol = "H"
+        symbol = "h"
     elif size == 4:
-        symbol = "I"
+        symbol = "i"
+    elif size == 8:
+        symbol = "q"
     else:
         logger.error(f"bytes_to_int: data = {data!r} size = {size}")  # noqa: WPS226
         raise NotImplementedError
@@ -25,11 +27,11 @@ def int_to_bytes(data: int, size: int) -> bytes:
     if size == 1:
         symbol = "b"
     elif size == 2:
-        symbol = "H"
+        symbol = "h"
     elif size == 4:
-        symbol = "I"
+        symbol = "i"
     elif size == 8:
-        symbol = "Q"
+        symbol = "q"
     else:
         logger.error(f"int_to_bytes: data = {data!r} size = {size}")
         raise NotImplementedError
