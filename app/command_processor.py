@@ -1,5 +1,5 @@
 from app.cluster_data import Partition
-from app.const import ApiKey, ErrorType
+from app.const import LOG_DIR, TARGET_FILE, ApiKey, ErrorType
 from app.kafka_state import KafkaState
 from app.messages.request.request import (
     ApiVersionsRequestV4,
@@ -116,6 +116,13 @@ def process_fetch_request_v16(request: FetchRequestV16, kafka_state: KafkaState)
     return KafkaResponse(header=header, body=body)
 
 
+def _write_file(topic_name: str, partition_index: int, record_batch: bytes) -> None:
+    log_file_path = LOG_DIR / f"{topic_name}-{partition_index}" / TARGET_FILE
+    log_file_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_file_path.open("ab") as f:
+        f.write(record_batch)
+
+
 def process_produce_request_v11(
     request: ProduceRequestV11, kafka_state: KafkaState
 ) -> KafkaResponse:
@@ -125,7 +132,7 @@ def process_produce_request_v11(
         topic_name = topic[0]
         uuid = kafka_state.topics.get_by_name(topic_name)
         partition_array: list[tuple[int, int, int, int, int]] = []
-        for partition_index, _ in topic[1]:
+        for partition_index, record_batch in topic[1]:
             if uuid is None or not kafka_state.partitions.if_exist(
                 uuid=uuid, partition_id=partition_index
             ):
@@ -133,6 +140,7 @@ def process_produce_request_v11(
                     (partition_index, ErrorType.UNKNOWN_TOPIC_OR_PARTITION, -1, -1, -1)
                 )
             else:
+                _write_file(topic_name, partition_index, record_batch)
                 partition_array.append((partition_index, ErrorType.NO_ERROR, 0, -1, 0))
 
         topic_responces_array.append((topic_name, partition_array))
