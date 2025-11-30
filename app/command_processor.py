@@ -66,6 +66,7 @@ def process_describe_topic_partition_request_v0(
             )
         else:
             partitions_array: list[Partition] = kafka_state.partitions.get_all_by_uuid(uuid)
+            partitions_array.sort(key=lambda x: x.partition_id)
             topics_array.append(
                 ResponseTopic(
                     error_code=0,
