@@ -6,6 +6,7 @@ from app.logging_config import get_logger
 from app.messages.request.body import (
     ApiVersionsRequestBodyV4,
     DescribeTopicPartitionRequestBodyV0,
+    FetchRequestBodyV16,
 )
 from app.messages.request.header import RequestHeaderV2
 
@@ -90,6 +91,7 @@ class FetchRequestV16(KafkaRequest):
         super().__init__(header, body_bytes)
         if header.request_api_version != 16:
             raise NotImplementedError
+        self.body = FetchRequestBodyV16.from_bytes(body_bytes)
 
 
 class ProduceRequestV11(KafkaRequest):

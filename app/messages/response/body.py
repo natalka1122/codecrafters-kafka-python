@@ -2,7 +2,7 @@ from abc import abstractmethod
 from dataclasses import dataclass
 
 from app.cluster_data import Partition
-from app.convert import int_to_bytes, str_to_bytes
+from app.convert import int_to_bytes, int_to_unsigned_varint, str_to_bytes
 
 
 @dataclass
@@ -75,26 +75,26 @@ class DescribeTopicPartitionResponseBodyV0(ResponseBody):
 class FetchResponseBodyV16(ResponseBody):
     throttle_time_ms: int
     session_id: int
-    responses: list[None]
+    responses: list[tuple[bytes, list[tuple[int, int]]]]
 
-    # responses => topic_id [partitions] _tagged_fields
-    #     topic_id => UUID
-    #     partitions => partition_index error_code high_watermark last_stable_offset log_start_offset [aborted_transactions] preferred_read_replica records _tagged_fields
-    #     partition_index => INT32
-    #     error_code => INT16
-    #     high_watermark => INT64
-    #     last_stable_offset => INT64
-    #     log_start_offset => INT64
-    #     aborted_transactions => producer_id first_offset _tagged_fields
-    #         producer_id => INT64
-    #         first_offset => INT64
-    #     preferred_read_replica => INT32
-    #     records => COMPACT_RECORDS
     @property
     def to_bytes(self) -> bytes:
         result = int_to_bytes(self.throttle_time_ms, 4)
         result += int_to_bytes(0, 2)  # Error Code
         result += int_to_bytes(self.session_id, 4)
         result += int_to_bytes(len(self.responses) + 1, 1)
+        for topic_id, partitions in self.responses:
+            result += topic_id
+            result += int_to_unsigned_varint(len(partitions) + 1)
+            for partition_index, error_code in partitions:
+                result += int_to_bytes(partition_index, 4)
+                result += int_to_bytes(error_code, 2)
+                result += int_to_bytes(0, 8)  # high_watermark
+                result += int_to_bytes(0, 8)  # last_stable_offset
+                result += int_to_bytes(0, 8)  # log_start_offset
+                result += int_to_bytes(1, 8)  # aborted_transactions_length
+                result += int_to_bytes(0, 4)  # preferred_read_replica
+                result += int_to_bytes(0, 1)  # records
+
         result += int_to_bytes(0, 1)  # Tag Buffer
         return result

@@ -97,5 +97,9 @@ def process_describe_topic_partition_request_v0(
 
 def process_fetch_request_v16(request: FetchRequestV16, kafka_state: KafkaState) -> KafkaResponse:
     header = ResponseHeaderV1(correlation_id=request.header.correlation_id)
-    body = FetchResponseBodyV16(throttle_time_ms=0, session_id=0, responses=[])
+    session_id = request.body.session_id
+    responses: list[tuple[bytes, list[tuple[int, int]]]] = []
+    for uuid, _ in request.body.topics:
+        responses.append((uuid, [(0, 100)]))
+    body = FetchResponseBodyV16(throttle_time_ms=0, session_id=session_id, responses=responses)
     return KafkaResponse(header=header, body=body)

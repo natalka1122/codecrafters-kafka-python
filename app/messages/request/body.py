@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from dataclasses import dataclass
 
-from app.convert import read_next_int, read_next_str
+from app.convert import read_next_bytes, read_next_int, read_next_str, skip_next
 from app.logging_config import get_logger
 
 logger = get_logger(__name__)
@@ -35,7 +35,7 @@ class ApiVersionsRequestBodyV4(RequestBody):
 
 
 @dataclass
-class DescribeTopicPartitionRequestBodyV0:
+class DescribeTopicPartitionRequestBodyV0(RequestBody):
     topics_array: list[str]
     response_partition_limit: int
     cursor: int
@@ -67,3 +67,40 @@ class DescribeTopicPartitionRequestBodyV0:
             raise NotImplementedError
         tag_buffer: list[bytes] = []
         return cls(topics_array, response_partition_limit, cursor, tag_buffer)
+
+
+@dataclass
+class FetchRequestBodyV16(RequestBody):
+    session_id: int
+    topics: list[tuple[bytes, list[int]]]
+
+    @classmethod
+    def from_bytes(cls, body_bytes: bytes) -> "FetchRequestBodyV16":
+        body_bytes = skip_next(body_bytes, 4)  # max_wait_ms
+        body_bytes = skip_next(body_bytes, 4)  # min_bytes
+        body_bytes = skip_next(body_bytes, 4)  # max_bytes
+        body_bytes = skip_next(body_bytes, 1)  # isolation_level
+        body_bytes, session_id = read_next_int(body_bytes, 4)
+        body_bytes = skip_next(body_bytes, 4)  # session_epoch
+        topics: list[tuple[bytes, list[int]]] = []
+        body_bytes, topics_length = read_next_int(body_bytes, 1)
+        for _ in range(topics_length - 1):
+            body_bytes, topic_id = read_next_bytes(body_bytes, 16)
+            body_bytes, partitions_length = read_next_int(body_bytes, 1)
+            partitions: list[int] = []
+            for _ in range(partitions_length - 1):
+                body_bytes, partition = read_next_int(body_bytes, 4)
+                body_bytes, current_leader_epoch = read_next_int(body_bytes, 4)
+                body_bytes, fetch_offset = read_next_bytes(body_bytes, 8)
+                body_bytes, last_fetched_epoch = read_next_int(body_bytes, 4)
+                body_bytes, log_start_offset = read_next_bytes(body_bytes, 8)
+                body_bytes, partition_max_bytes = read_next_int(body_bytes, 4)
+                body_bytes, topic_tag_buffer = read_next_int(body_bytes, 1)
+                if topic_tag_buffer != 0:
+                    logger.error(
+                        f"FetchRequestBodyV16.from_bytes: topic_tag_buffer = {topic_tag_buffer!r}"
+                    )
+                partitions.append(partition)
+            topics.append((topic_id, partitions))
+
+        return cls(session_id, topics)

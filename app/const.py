@@ -9,6 +9,7 @@ LOG_FILE = "/tmp/kraft-combined-logs/__cluster_metadata-0/00000000000000000000.l
 
 class ErrorType(IntEnum):
     UNSUPPORTED_VERSION = 35
+    UNKNOWN_TOPIC_ID = 100
 
 
 class ApiKey(IntEnum):

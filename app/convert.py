@@ -28,10 +28,39 @@ def int_to_bytes(data: int, size: int) -> bytes:
         symbol = "H"
     elif size == 4:
         symbol = "I"
+    elif size == 8:
+        symbol = "Q"
     else:
         logger.error(f"int_to_bytes: data = {data!r} size = {size}")
         raise NotImplementedError
     return struct.pack(f">{symbol}", data)
+
+
+def int_to_unsigned_varint(value: int) -> bytes:
+    if value < 0:
+        raise ValueError("Value must be non-negative for unsigned varint encoding")
+
+    result = bytearray()
+
+    while True:
+        # Take the lowest 7 bits
+        byte = value & 0x7F
+        value >>= 7
+
+        # If there are more bytes to write, set the continuation bit (0x80)
+        if value != 0:
+            byte |= 0x80
+
+        result.append(byte)
+
+        # Stop when all significant bits have been written
+        if value == 0:
+            break
+
+    if len(result) >= MAX_VARINT_BYTES:
+        raise ValueError(f"Varint exceeds maximum length of {MAX_VARINT_BYTES} bytes")
+
+    return bytes(result)
 
 
 def str_to_bytes(data: str) -> bytes:

@@ -1,4 +1,5 @@
 import asyncio
+import traceback
 
 from app.command_processor import processor
 from app.connection.connection import Connection
@@ -70,7 +71,8 @@ async def handle_client(
         logger.info(f"{connection.peername}: Connection handler cancelled.")
         raise  # Don't clean up - server will handle it
     except Exception as e:
-        logger.error(f"{connection.peername}: Error in client handler: {e}")
+        logger.error(f"{connection.peername}: Error in client handler: {type(e)} {e}")
+        logger.error(traceback.format_exc())
 
     # Clean up the connection (only reached if not cancelled)
     logger.info(f"{connection.peername}: Closing connection")
