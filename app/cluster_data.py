@@ -87,6 +87,12 @@ class Partitions:
                 result.append(partition)
         return result
 
+    def if_exist(self, uuid: bytes, partition_id: int) -> bool:
+        for partition in self._data:
+            if partition.topic_uuid == uuid and partition.partition_id == partition_id:
+                return True
+        return False
+
 
 def _read_topic_record(value: bytes, topics: Topics) -> None:
     logger.info("Topic Record")

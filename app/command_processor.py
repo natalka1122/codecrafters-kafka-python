@@ -122,9 +122,19 @@ def process_produce_request_v11(
     header = ResponseHeaderV1(correlation_id=request.header.correlation_id)
     topic_responces_array: list[tuple[str, list[tuple[int, int, int, int, int]]]] = []
     for topic in request.body.topics_array:
+        topic_name = topic[0]
+        uuid = kafka_state.topics.get_by_name(topic_name)
         partition_array: list[tuple[int, int, int, int, int]] = []
         for partition_index, _ in topic[1]:
-            partition_array.append((partition_index, 3, -1, -1, -1))
-        topic_responces_array.append((topic[0], partition_array))
+            if uuid is None or not kafka_state.partitions.if_exist(
+                uuid=uuid, partition_id=partition_index
+            ):
+                partition_array.append(
+                    (partition_index, ErrorType.UNKNOWN_TOPIC_OR_PARTITION, -1, -1, -1)
+                )
+            else:
+                partition_array.append((partition_index, ErrorType.NO_ERROR, 0, -1, 0))
+
+        topic_responces_array.append((topic_name, partition_array))
     body = ProduceResponseBodyV11(topic_responces_array)
     return KafkaResponse(header=header, body=body)
