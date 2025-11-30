@@ -1,8 +1,7 @@
-from contextlib import suppress
 from dataclasses import dataclass
 from typing import Optional
 
-from app.const import LOG_FILE
+from app.const import CLUSTER_METADATA, LOG_DIR, TARGET_FILE
 from app.convert import (  # noqa: WPS235
     bytes_to_int,
     int_to_bytes,
@@ -218,8 +217,9 @@ def _read_batch(batch: bytes, topics: Topics, partitions: Partitions) -> None:
 def read_cluster_data() -> tuple[Topics, Partitions]:  # noqa: WPS210
     topics: Topics = Topics()
     partitions: Partitions = Partitions()
-    with suppress(FileNotFoundError):
-        with open(LOG_FILE, "rb") as f:
+    log_file = LOG_DIR / CLUSTER_METADATA / TARGET_FILE
+    if log_file.exists():
+        with open(log_file, "rb") as f:
             batch_offset = f.read(8)
             while len(batch_offset) > 0:
                 batch_length = bytes_to_int(f.read(4))

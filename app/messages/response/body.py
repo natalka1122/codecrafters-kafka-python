@@ -1,7 +1,9 @@
 from abc import abstractmethod
 from dataclasses import dataclass
+from typing import Optional
 
 from app.cluster_data import Partition
+from app.const import LOG_DIR, TARGET_FILE
 from app.convert import int_to_bytes, int_to_unsigned_varint, str_to_bytes
 
 
@@ -26,9 +28,9 @@ class ApiVersionsResponseBodyV4(ResponseBody):
             result += int_to_bytes(api_key, 2)
             result += int_to_bytes(min_version, 2)
             result += int_to_bytes(max_version, 2)
-            result += int_to_bytes(0, 1)
+            result += int_to_unsigned_varint(0)  # API Version Tag Buffer # noqa: WPS204
         result += int_to_bytes(self.throttle_time, 4)
-        result += int_to_bytes(0, 1)
+        result += int_to_unsigned_varint(0)  # Tag Buffer
         return result
 
 
@@ -51,7 +53,7 @@ class ResponseTopic:
         result += int_to_bytes(len(self.partitions_array) + 1, 1)
         result += b"".join(partition.to_bytes for partition in self.partitions_array)
         result += int_to_bytes(self.topic_authorized_operations, 4)
-        result += int_to_bytes(0, 1)  # Tag Buffer
+        result += int_to_unsigned_varint(0)  # Tag Buffer
         return result
 
 
@@ -67,7 +69,7 @@ class DescribeTopicPartitionResponseBodyV0(ResponseBody):
         result += int_to_bytes(len(self.topics_array) + 1, 1)
         result += b"".join(topic.to_bytes for topic in self.topics_array)
         result += int_to_bytes(self.next_cursor, 1)
-        result += int_to_bytes(0, 1)  # Tag Buffer
+        result += int_to_unsigned_varint(0)  # Tag Buffer
         return result
 
 
@@ -75,15 +77,15 @@ class DescribeTopicPartitionResponseBodyV0(ResponseBody):
 class FetchResponseBodyV16(ResponseBody):
     throttle_time_ms: int
     session_id: int
-    responses: list[tuple[bytes, list[tuple[int, int]]]]
+    responses: list[tuple[bytes, str, list[tuple[int, int]]]]
 
     @property
     def to_bytes(self) -> bytes:
         result = int_to_bytes(self.throttle_time_ms, 4)
         result += int_to_bytes(0, 2)  # Error Code
         result += int_to_bytes(self.session_id, 4)
-        result += int_to_bytes(len(self.responses) + 1, 1)
-        for topic_id, partitions in self.responses:
+        result += int_to_unsigned_varint(len(self.responses) + 1)
+        for topic_id, topic_name, partitions in self.responses:
             result += topic_id
             result += int_to_unsigned_varint(len(partitions) + 1)
             for partition_index, error_code in partitions:
@@ -92,9 +94,23 @@ class FetchResponseBodyV16(ResponseBody):
                 result += int_to_bytes(0, 8)  # high_watermark
                 result += int_to_bytes(0, 8)  # last_stable_offset
                 result += int_to_bytes(0, 8)  # log_start_offset
-                result += int_to_bytes(1, 8)  # aborted_transactions_length
+                result += int_to_bytes(1, 1)  # aborted_transactions_length
                 result += int_to_bytes(0, 4)  # preferred_read_replica
-                result += int_to_bytes(0, 1)  # records
-
-        result += int_to_bytes(0, 1)  # Tag Buffer
+                record = _read_record(topic_name, partition_index)
+                if record is None:
+                    result += int_to_unsigned_varint(0)
+                else:
+                    result += int_to_unsigned_varint(len(record) + 1)
+                    result += record
+                result += int_to_unsigned_varint(0)  # Partition Tag Buffer
+            result += int_to_unsigned_varint(0)  # Topic Tag Buffer
+        result += int_to_unsigned_varint(0)  # Tag Buffer
         return result
+
+
+def _read_record(topic_name: str, partition_index: int) -> Optional[bytes]:
+    log_file = LOG_DIR / f"{topic_name}-{partition_index}" / TARGET_FILE
+    if log_file.exists():
+        data = log_file.read_bytes()
+        return data
+    return None
