@@ -100,6 +100,13 @@ def process_fetch_request_v16(request: FetchRequestV16, kafka_state: KafkaState)
     session_id = request.body.session_id
     responses: list[tuple[bytes, list[tuple[int, int]]]] = []
     for uuid, _ in request.body.topics:
-        responses.append((uuid, [(0, 100)]))
+        topic_name = kafka_state.topics.get_by_uuid(uuid)
+        if topic_name is None:
+            responses.append((uuid, [(0, ErrorType.UNKNOWN_TOPIC_ID)]))
+        else:
+            partitions: list[tuple[int, int]] = []
+            for partition in kafka_state.partitions.get_all_by_uuid(uuid):
+                partitions.append((partition.partition_id, 0))
+            responses.append((uuid, partitions))
     body = FetchResponseBodyV16(throttle_time_ms=0, session_id=session_id, responses=responses)
     return KafkaResponse(header=header, body=body)
