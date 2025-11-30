@@ -1,7 +1,8 @@
 from abc import abstractmethod
 from dataclasses import dataclass
 
-from app.messages.convert import int_to_bytes, str_to_bytes
+from app.cluster_data import Partition
+from app.convert import int_to_bytes, str_to_bytes
 
 
 @dataclass
@@ -32,33 +33,7 @@ class ApiVersionsResponseBodyV4(ResponseBody):
 
 
 @dataclass
-class Partition:
-    error_code: int
-    partition_index: int
-    leader_id: int
-    leader_epoch: int
-    replica_nodes: list[int]
-    isr_nodes: list[int]
-
-    @property
-    def to_bytes(self) -> bytes:
-        result = int_to_bytes(self.error_code, 2)
-        result += int_to_bytes(self.partition_index, 4)
-        result += int_to_bytes(self.leader_id, 4)
-        result += int_to_bytes(self.leader_epoch, 4)
-        result += int_to_bytes(len(self.replica_nodes), 1)
-        result += b"".join(int_to_bytes(replica_node, 4) for replica_node in self.replica_nodes)
-        result += int_to_bytes(len(self.isr_nodes), 1)
-        result += b"".join(int_to_bytes(isr_node, 4) for isr_node in self.isr_nodes)
-        result += int_to_bytes(1, 1)  # Eligible Leader Replicas
-        result += int_to_bytes(1, 1)  # Last Known ELR
-        result += int_to_bytes(1, 1)  # Offline Replicas
-        result += int_to_bytes(0, 1)  # Tag Buffer
-        return result
-
-
-@dataclass
-class Topic:
+class ResponseTopic:
     error_code: int
     topic_name: str
     topic_id: bytes
@@ -83,7 +58,7 @@ class Topic:
 @dataclass
 class DescribeTopicPartitionResponseBodyV0(ResponseBody):
     throttle_time: int
-    topics_array: list[Topic]
+    topics_array: list[ResponseTopic]
     next_cursor: int
 
     @property

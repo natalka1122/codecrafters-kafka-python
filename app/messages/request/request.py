@@ -1,8 +1,8 @@
 from typing import Awaitable, Callable
 
 from app.const import ApiKey
+from app.convert import bytes_to_int, read_next_int, read_next_str
 from app.logging_config import get_logger
-from app.messages.convert import bytes_to_int, read_next_int, read_next_str
 from app.messages.request.body import (
     ApiVersionsRequestBodyV4,
     DescribeTopicPartitionRequestBodyV0,

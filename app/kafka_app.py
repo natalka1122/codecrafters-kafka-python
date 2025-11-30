@@ -61,7 +61,7 @@ async def handle_client(
         while not connection.closing.is_set():
             data_parsed = await connection.read()
             logger.debug(f"data_parsed = {data_parsed}")
-            response = processor(data_parsed)
+            response = processor(data_parsed, kafka_state=kafka_state)
             logger.debug(f"response = {response}")
             await connection.write(response.to_bytes())
     except (ReaderClosedError, WriterClosedError):

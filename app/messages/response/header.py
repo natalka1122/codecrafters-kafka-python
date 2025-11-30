@@ -1,7 +1,7 @@
 from abc import abstractmethod
 from dataclasses import dataclass
 
-from app.messages.convert import int_to_bytes
+from app.convert import int_to_bytes
 
 
 @dataclass

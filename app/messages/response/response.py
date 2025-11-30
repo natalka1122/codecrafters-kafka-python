@@ -1,4 +1,4 @@
-from app.messages.convert import int_to_bytes
+from app.convert import int_to_bytes
 from app.messages.response.body import ResponseBody
 from app.messages.response.header import ResponseHeader
 

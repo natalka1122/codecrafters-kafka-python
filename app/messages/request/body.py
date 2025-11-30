@@ -1,8 +1,8 @@
 from abc import abstractmethod
 from dataclasses import dataclass
 
+from app.convert import read_next_int, read_next_str
 from app.logging_config import get_logger
-from app.messages.convert import read_next_int, read_next_str
 
 logger = get_logger(__name__)
 

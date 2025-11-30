@@ -1,5 +1,6 @@
 import asyncio
 
+from app.cluster_data import read_cluster_data
 from app.connection.connection import Connection
 from app.logging_config import get_logger
 
@@ -11,6 +12,9 @@ class KafkaState:  # noqa: WPS230
         self,
     ) -> None:
         self.connections: dict[str, Connection] = dict()
+        topics, partitions = read_cluster_data()
+        self.topics = topics
+        self.partitions = partitions
 
     def add_new_connection(
         self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter

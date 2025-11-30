@@ -1,4 +1,6 @@
+from app.cluster_data import Partition
 from app.const import ApiKey, ErrorType
+from app.kafka_state import KafkaState
 from app.messages.request.request import (
     ApiVersionsRequestV4,
     DescribeTopicPartitionRequestV0,
@@ -7,17 +9,17 @@ from app.messages.request.request import (
 from app.messages.response.body import (
     ApiVersionsResponseBodyV4,
     DescribeTopicPartitionResponseBodyV0,
-    Topic,
+    ResponseTopic,
 )
 from app.messages.response.header import ResponseHeaderV0, ResponseHeaderV1
 from app.messages.response.response import KafkaResponse
 
 
-def processor(request: KafkaRequest) -> KafkaResponse:
+def processor(request: KafkaRequest, kafka_state: KafkaState) -> KafkaResponse:
     if isinstance(request, ApiVersionsRequestV4):
-        return process_api_versions_request_v4(request)
+        return process_api_versions_request_v4(request, kafka_state)
     if isinstance(request, DescribeTopicPartitionRequestV0):
-        return process_describe_topic_partition_request_v0(request)
+        return process_describe_topic_partition_request_v0(request, kafka_state)
 
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
     body = ApiVersionsResponseBodyV4(
@@ -28,7 +30,9 @@ def processor(request: KafkaRequest) -> KafkaResponse:
     return KafkaResponse(header=header, body=body)
 
 
-def process_api_versions_request_v4(request: ApiVersionsRequestV4) -> KafkaResponse:
+def process_api_versions_request_v4(
+    request: ApiVersionsRequestV4, kafka_state: KafkaState
+) -> KafkaResponse:
     if 4 <= request.header.request_api_version <= 4:
         error_code = 0
     else:
@@ -43,22 +47,36 @@ def process_api_versions_request_v4(request: ApiVersionsRequestV4) -> KafkaRespo
 
 
 def process_describe_topic_partition_request_v0(
-    request: DescribeTopicPartitionRequestV0,
+    request: DescribeTopicPartitionRequestV0, kafka_state: KafkaState
 ) -> KafkaResponse:
     header = ResponseHeaderV1(correlation_id=request.header.correlation_id)
-    topics_array: list[Topic] = []
+    topics_array: list[ResponseTopic] = []
     for topic in request.body.topics_array:
-        topics_array.append(
-            Topic(
-                error_code=3,
-                topic_name=topic,
-                topic_id=b"\00" * 16,
-                is_internal=False,
-                partitions_array=[],
-                topic_authorized_operations=0,
+        uuid = kafka_state.topics.get_by_name(topic)
+        if uuid is None:
+            topics_array.append(
+                ResponseTopic(
+                    error_code=3,
+                    topic_name=topic,
+                    topic_id=b"\00" * 16,
+                    is_internal=False,
+                    partitions_array=[],
+                    topic_authorized_operations=0,
+                )
             )
-        )
+        else:
+            partitions_array: list[Partition] = kafka_state.partitions.get_all_by_uuid(uuid)
+            topics_array.append(
+                ResponseTopic(
+                    error_code=0,
+                    topic_name=topic,
+                    topic_id=uuid,
+                    is_internal=False,
+                    partitions_array=partitions_array,
+                    topic_authorized_operations=0,
+                )
+            )
     body = DescribeTopicPartitionResponseBodyV0(
-        throttle_time=0, topics_array=topics_array, next_cursor=255
+        throttle_time=0, topics_array=topics_array, next_cursor=-1
     )
     return KafkaResponse(header=header, body=body)
