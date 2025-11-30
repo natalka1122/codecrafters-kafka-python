@@ -77,6 +77,7 @@ def process_describe_topic_partition_request_v0(
                     topic_authorized_operations=0,
                 )
             )
+    topics_array.sort(key=lambda x: x.topic_name)
     body = DescribeTopicPartitionResponseBodyV0(
         throttle_time=0, topics_array=topics_array, next_cursor=-1
     )
