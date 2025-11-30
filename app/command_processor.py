@@ -4,11 +4,13 @@ from app.kafka_state import KafkaState
 from app.messages.request.request import (
     ApiVersionsRequestV4,
     DescribeTopicPartitionRequestV0,
+    FetchRequestV16,
     KafkaRequest,
 )
 from app.messages.response.body import (
     ApiVersionsResponseBodyV4,
     DescribeTopicPartitionResponseBodyV0,
+    FetchResponseBodyV16,
     ResponseTopic,
 )
 from app.messages.response.header import ResponseHeaderV0, ResponseHeaderV1
@@ -27,6 +29,8 @@ def processor(request: KafkaRequest, kafka_state: KafkaState) -> KafkaResponse:
         return process_api_versions_request_v4(request, kafka_state)
     if isinstance(request, DescribeTopicPartitionRequestV0):
         return process_describe_topic_partition_request_v0(request, kafka_state)
+    if isinstance(request, FetchRequestV16):
+        return process_fetch_request_v16(request, kafka_state)
 
     header = ResponseHeaderV0(correlation_id=request.header.correlation_id)
     body = ApiVersionsResponseBodyV4(
@@ -88,4 +92,10 @@ def process_describe_topic_partition_request_v0(
     body = DescribeTopicPartitionResponseBodyV0(
         throttle_time=0, topics_array=topics_array, next_cursor=-1
     )
+    return KafkaResponse(header=header, body=body)
+
+
+def process_fetch_request_v16(request: FetchRequestV16, kafka_state: KafkaState) -> KafkaResponse:
+    header = ResponseHeaderV1(correlation_id=request.header.correlation_id)
+    body = FetchResponseBodyV16(throttle_time_ms=0, session_id=0, responses=[])
     return KafkaResponse(header=header, body=body)

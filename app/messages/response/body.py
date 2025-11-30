@@ -15,7 +15,7 @@ class ResponseBody:
 @dataclass
 class ApiVersionsResponseBodyV4(ResponseBody):
     error_code: int
-    api_versions_array: tuple[tuple[int, int, int]]
+    api_versions_array: tuple[tuple[int, int, int], ...]
     throttle_time: int
 
     @property
@@ -67,5 +67,34 @@ class DescribeTopicPartitionResponseBodyV0(ResponseBody):
         result += int_to_bytes(len(self.topics_array) + 1, 1)
         result += b"".join(topic.to_bytes for topic in self.topics_array)
         result += int_to_bytes(self.next_cursor, 1)
+        result += int_to_bytes(0, 1)  # Tag Buffer
+        return result
+
+
+@dataclass
+class FetchResponseBodyV16(ResponseBody):
+    throttle_time_ms: int
+    session_id: int
+    responses: list[None]
+
+    # responses => topic_id [partitions] _tagged_fields
+    #     topic_id => UUID
+    #     partitions => partition_index error_code high_watermark last_stable_offset log_start_offset [aborted_transactions] preferred_read_replica records _tagged_fields
+    #     partition_index => INT32
+    #     error_code => INT16
+    #     high_watermark => INT64
+    #     last_stable_offset => INT64
+    #     log_start_offset => INT64
+    #     aborted_transactions => producer_id first_offset _tagged_fields
+    #         producer_id => INT64
+    #         first_offset => INT64
+    #     preferred_read_replica => INT32
+    #     records => COMPACT_RECORDS
+    @property
+    def to_bytes(self) -> bytes:
+        result = int_to_bytes(self.throttle_time_ms, 4)
+        result += int_to_bytes(0, 2)  # Error Code
+        result += int_to_bytes(self.session_id, 4)
+        result += int_to_bytes(len(self.responses) + 1, 1)
         result += int_to_bytes(0, 1)  # Tag Buffer
         return result

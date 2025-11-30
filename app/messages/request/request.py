@@ -60,6 +60,12 @@ class KafkaRequest:
         if request_api_key == ApiKey.DESCRIBE_TOPIC_PARTITIONS:
             if header.request_api_version == 0:
                 return DescribeTopicPartitionRequestV0(header=header, body_bytes=message)
+        if request_api_key == ApiKey.FETCH:
+            if header.request_api_version == 16:
+                return FetchRequestV16(header=header, body_bytes=message)
+        if request_api_key == ApiKey.PRODUCE:
+            if header.request_api_version == 11:
+                return ProduceRequestV11(header=header, body_bytes=message)
         return KafkaRequest(header=header, body_bytes=message)
 
 
@@ -77,3 +83,17 @@ class DescribeTopicPartitionRequestV0(KafkaRequest):
         if header.request_api_version != 0:
             raise NotImplementedError
         self.body = DescribeTopicPartitionRequestBodyV0.from_bytes(body_bytes)
+
+
+class FetchRequestV16(KafkaRequest):
+    def __init__(self, header: RequestHeaderV2, body_bytes: bytes) -> None:
+        super().__init__(header, body_bytes)
+        if header.request_api_version != 16:
+            raise NotImplementedError
+
+
+class ProduceRequestV11(KafkaRequest):
+    def __init__(self, header: RequestHeaderV2, body_bytes: bytes) -> None:
+        super().__init__(header, body_bytes)
+        if header.request_api_version != 11:
+            raise NotImplementedError
